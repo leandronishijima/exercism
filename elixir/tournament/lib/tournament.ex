@@ -28,17 +28,17 @@ defmodule Tournament do
     |> Enum.reduce([], fn line, acc ->
       case String.split(line, ";") do
         [team_1, team_2, result] when result in ["win", "loss", "draw"] ->
-          acc ++ [[team_1, team_2, result]]
+          [[team_1, team_2, result] | acc]
 
         _ ->
           acc
       end
     end)
+    |> Enum.reverse()
   end
 
   defp print_results(teams_map) do
     teams_map
-    |> Enum.map(fn {key, value} -> {key, value} end)
     |> Enum.sort_by(fn {team, %{p: points}} ->
       {-points, team}
     end)
@@ -47,7 +47,9 @@ defmodule Tournament do
   end
 
   defp print_team(team, team_results) do
-    %{mp: matches, w: wins, d: draws, l: loses, p: points} = team_results
+    %{w: wins, d: draws, l: loses, p: points} = team_results
+
+    matches = wins + draws + loses
 
     [
       String.pad_trailing(team, 30),
@@ -64,45 +66,37 @@ defmodule Tournament do
 
   defp process_result(map, team_1, team_2, "win") do
     map
-    |> Map.update(team_1, %{mp: 1, w: 1, d: 0, l: 0, p: 3}, fn team_1_results ->
-      team_1_results
-      |> Map.update!(:mp, &(&1 + 1))
-      |> Map.update!(:w, &(&1 + 1))
-      |> Map.update!(:p, &(&1 + 3))
-    end)
-    |> Map.update(team_2, %{mp: 1, w: 0, d: 0, l: 1, p: 0}, fn team_2_results ->
-      team_2_results
-      |> Map.update!(:mp, &(&1 + 1))
-      |> Map.update!(:l, &(&1 + 1))
-    end)
+    |> register_win(team_1)
+    |> register_loss(team_2)
   end
 
   defp process_result(map, team_1, team_2, "loss") do
-    map
-    |> Map.update(team_1, %{mp: 1, w: 0, d: 0, l: 1, p: 0}, fn team_1_results ->
-      team_1_results
-      |> Map.update!(:mp, &(&1 + 1))
-      |> Map.update!(:l, &(&1 + 1))
-    end)
-    |> Map.update(team_2, %{mp: 1, w: 1, d: 0, l: 0, p: 3}, fn team_2_results ->
-      team_2_results
-      |> Map.update!(:mp, &(&1 + 1))
-      |> Map.update!(:w, &(&1 + 1))
-      |> Map.update!(:p, &(&1 + 3))
-    end)
+    process_result(map, team_2, team_1, "win")
   end
 
   defp process_result(map, team_1, team_2, "draw") do
     map
-    |> Map.update(team_1, %{mp: 1, w: 0, d: 1, l: 0, p: 1}, fn team_1_results ->
-      team_1_results
-      |> Map.update!(:mp, &(&1 + 1))
-      |> Map.update!(:d, &(&1 + 1))
-      |> Map.update!(:p, &(&1 + 1))
+    |> register_draw(team_1)
+    |> register_draw(team_2)
+  end
+
+  defp register_win(map, team) do
+    Map.update(map, team, %{w: 1, d: 0, l: 0, p: 3}, fn winner_results ->
+      winner_results
+      |> Map.update!(:w, &(&1 + 1))
+      |> Map.update!(:p, &(&1 + 3))
     end)
-    |> Map.update(team_2, %{mp: 1, w: 0, d: 1, l: 0, p: 1}, fn team_2_results ->
-      team_2_results
-      |> Map.update!(:mp, &(&1 + 1))
+  end
+
+  defp register_loss(map, team) do
+    Map.update(map, team, %{w: 0, d: 0, l: 1, p: 0}, fn team_results ->
+      Map.update!(team_results, :l, &(&1 + 1))
+    end)
+  end
+
+  defp register_draw(map, team) do
+    Map.update(map, team, %{w: 0, d: 1, l: 0, p: 1}, fn team_results ->
+      team_results
       |> Map.update!(:d, &(&1 + 1))
       |> Map.update!(:p, &(&1 + 1))
     end)
