@@ -5,7 +5,7 @@ defmodule School do
   Each student is in a grade.
   """
 
-  @type school :: any()
+  @type school :: %{optional(integer) => [String.t()]}
 
   @doc """
   Create a new, empty school.
@@ -28,7 +28,7 @@ defmodule School do
   defp student_in_a_grade?(school, student_name) do
     school
     |> Map.values()
-    |> Enum.any?(fn grade -> student_name in grade end)
+    |> Enum.any?(fn grade_students -> student_name in grade_students end)
   end
 
   @doc """
@@ -36,11 +36,9 @@ defmodule School do
   """
   @spec grade(school, integer) :: [String.t()]
   def grade(school, grade) do
-    if Map.has_key?(school, grade) do
-      Enum.sort(school[grade])
-    else
-      []
-    end
+    school
+    |> Map.get(grade, [])
+    |> Enum.sort()
   end
 
   @doc """
@@ -49,9 +47,8 @@ defmodule School do
   @spec roster(school) :: [String.t()]
   def roster(school) do
     school
+    |> Map.keys()
     |> Enum.sort()
-    |> Enum.flat_map(fn {_grade, students} ->
-      Enum.sort(students)
-    end)
+    |> Enum.flat_map(&grade(school, &1))
   end
 end
